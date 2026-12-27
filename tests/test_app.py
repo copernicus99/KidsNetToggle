@@ -44,6 +44,13 @@ def test_cross_origin_rejected(authenticated):
     assert response.status_code == 403
 
 
+def test_opaque_origin_is_not_trusted(authenticated):
+    client, headers = authenticated
+    response = client.post("/api/jobs", json={"action": "off"},
+                           headers={**headers, "Origin": "null"})
+    assert response.status_code == 403
+
+
 def test_untrusted_host_rejected(client):
     assert client.get("/login", base_url="http://evil.example").status_code == 400
 

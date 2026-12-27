@@ -80,7 +80,9 @@ def create_app(data_dir=None, *, demo=False, manager=None, password=None, truste
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "no-referrer"
+        # no-referrer makes browser form POSTs send Origin:null, which would
+        # correctly fail our origin guard even for the local login form.
+        response.headers["Referrer-Policy"] = "same-origin"
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self'; style-src 'self'; "
             "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; "

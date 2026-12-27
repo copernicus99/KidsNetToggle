@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>KidsNetToggle</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">K</span> KidsNetToggle</a>
+      <div class="header-right">
+        {% if demo %}<span class="demo-badge">DEMO · No network changes</span>{% endif %}
+        <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button">Sign out</button></form>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow">YOU'RE IN CONTROL</p>
+        <h1>Kids' internet.</h1>
+        <p class="muted">One place for guest Wi-Fi and the gaming PCs.</p>
+        <div class="dad-note"><span class="dot on"></span><strong>Dad Only stays on</strong><span>JIMSNET_DAD_ONLY is never changed.</span></div>
+      </section>
+
+      <div id="app-error" class="notice error-notice" role="alert" hidden></div>
+
+      <section class="control-panel" aria-labelledby="control-title">
+        <div class="panel-heading"><h2 id="control-title">Kids' access</h2><span id="overall" class="badge unknown">Not checked</span></div>
+        <div class="action-buttons" role="group" aria-label="Kids network controls">
+          <button id="off" class="action off-action" disabled aria-pressed="false"><span class="action-symbol" aria-hidden="true">Ⅱ</span><span>Kids OFF<small>Guest Wi-Fi + gaming Ethernet</small></span></button>
+          <button id="on" class="action on-action" disabled aria-pressed="false"><span class="action-symbol" aria-hidden="true">▶</span><span>Kids ON<small>Restore both connections</small></span></button>
+        </div>
+        <div class="connection-grid">
+          <article class="connection-card"><div class="card-top"><h3>Guest Wi-Fi</h3><span id="guest-state" class="badge unknown">Unknown</span></div><p>JIMSNET_GUEST</p><p id="guest-detail" class="small muted">No saved status has been read.</p></article>
+          <article class="connection-card"><div class="card-top"><h3>Gaming Ethernet</h3><span id="ethernet-state" class="badge unknown">Unknown</span></div><p id="ap-label">Garage · LAN1 output</p><p id="ethernet-detail" class="small muted">No saved status has been read.</p></article>
+        </div>
+        <div class="status-tools"><button id="check" class="secondary" disabled>↻ Check status</button><label class="inline-label"><input id="auto-refresh" type="checkbox"> Refresh every minute</label></div>
+        <p class="small muted status-note">Status comes from saved Nebula settings. AP synchronization and live internet access must be checked separately.</p>
+      </section>
+
+      <section id="job-panel" class="job-panel" aria-live="polite" hidden>
+        <div class="panel-heading"><h2 id="job-title">Activity</h2><span id="job-state" class="badge unknown"></span></div>
+        <p id="job-message"></p>
+        <div class="job-actions"><button id="continue" class="primary" hidden>Continue setup</button><button id="cancel" class="secondary" hidden>Stop action</button></div>
+      </section>
+
+      <details id="setup-panel" class="setup-panel">
+        <summary>Setup &amp; Nebula sign-in <span id="setup-state" class="small muted">First run</span></summary>
+        <div class="setup-content">
+          <p>Keep this laptop on <strong>JIMSNET_DAD_ONLY</strong>. The AP's LAN1 output must be the gaming switch's only uplink.</p>
+          <button id="login" class="secondary">Open Nebula login</button>
+          <p class="small muted">The automation browser opens on this Windows laptop. Sign in there; your credentials stay in its local browser profile.</p>
+          <form id="setup-form">
+            <div class="form-grid">
+              <div><label for="organization">Nebula organization</label><input id="organization" value="PWRC-ORG" required maxlength="120"></div>
+              <div><label for="site">Nebula site</label><input id="site" value="JIMS-SITE" required maxlength="120"></div>
+              <div><label for="ap-name">AP feeding the gaming switch</label><input id="ap-name" value="Garage" required maxlength="120"></div>
+            </div>
+            <label class="check-label"><input id="asus-disabled" type="checkbox" required><span>ASUS guest Wi-Fi is disabled on every band. Kids' Wi-Fi is provided by the Zyxel APs.</span></label>
+            <p class="small muted">Guided setup teaches the guest switch, LAN1 switch, and Save buttons using the real dashboard. It leaves their states unchanged. Select JIMSNET_GUEST only.</p>
+            <button id="setup" class="primary" type="submit">Start guided setup</button>
+          </form>
+        </div>
+      </details>
+      <footer>Local control · Keep this server running on the Dad Only laptop.</footer>
+    </main>
+  </div>
+</body>
+</html>

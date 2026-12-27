@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.idea/
+.env
+instance/
+browser-profile/
+*.log
+test-results/
+playwright-report/
+dist/
+build/
+*.egg-info/

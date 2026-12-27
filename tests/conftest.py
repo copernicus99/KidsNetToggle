@@ -1,0 +1,34 @@
+import re
+
+import pytest
+
+from kidsnet import create_app
+
+PASSWORD = "local-test-password-42"
+
+
+@pytest.fixture
+def app(tmp_path):
+    app = create_app(tmp_path, demo=True, password=PASSWORD)
+    app.config.update(TESTING=True)
+    yield app
+    app.extensions["kidsnet_jobs"].close()
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+def login(client):
+    response = client.get("/login")
+    token = re.search(r'name="csrf_token" value="([^"]+)"', response.text).group(1)
+    response = client.post("/login", data={"csrf_token": token, "password": PASSWORD})
+    assert response.status_code == 302
+    with client.session_transaction() as state:
+        return state["csrf"]
+
+
+@pytest.fixture
+def authenticated(client):
+    return client, {"X-CSRF-Token": login(client)}

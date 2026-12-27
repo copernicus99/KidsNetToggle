@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · KidsNetToggle</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-page">
+  <main class="login-panel">
+    <div class="brand-mark" aria-hidden="true">K</div>
+    <p class="eyebrow">HOME NETWORK CONTROL</p>
+    <h1>KidsNetToggle</h1>
+    <p class="muted">Sign in with your local app password.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="password">App password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <button class="primary full" type="submit">Sign in</button>
+    </form>
+    <p class="small muted">This password is separate from Nebula and your Wi-Fi passwords.</p>
+  </main>
+</body>
+</html>

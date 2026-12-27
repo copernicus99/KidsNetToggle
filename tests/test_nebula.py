@@ -1,7 +1,6 @@
 import time
 
 import pytest
-from playwright.sync_api import sync_playwright
 
 from kidsnet.config import Settings
 from kidsnet.jobs import UserError
@@ -24,14 +23,6 @@ localStorage.setItem('lan',String(lan.checked));window.saves=(window.saves||0)+1
 guest.checked=localStorage.getItem('guest')!=='false';
 lan.checked=localStorage.getItem('lan')!=='false';
 </script></body></html>'''
-
-
-@pytest.fixture(scope="session")
-def browser():
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        yield browser
-        browser.close()
 
 
 @pytest.fixture
@@ -150,3 +141,23 @@ def test_settings_reject_wrong_network_and_origins(tmp_path):
     config["targets"]["guest"]["url"] = "https://nebula.zyxel.com.evil.example/"
     with pytest.raises(ValueError):
         settings.save(config)
+
+
+def test_guided_setup_teaches_without_changing_flags(controller):
+    selections = iter([{"css": "#name"}, {"css": "#guest"}, {"button": "Save"},
+                       {"css": "#lan"}, {"button": "OK"}, {"button": "Save"}])
+    controller.capture = lambda kind, context: next(selections)
+
+    class SetupProgress(Progress):
+        def confirm(self, message, pump):
+            path = "ssid" if "SSID settings" in message else "ports"
+            controller.page.goto("https://nebula.zyxel.com/#/" + path)
+
+    controller.setup({"organization": "PWRC-ORG", "site": "JIMS-SITE",
+                      "ap_name": "Garage", "asus_guest_disabled": True}, SetupProgress())
+    config = controller.settings.read()
+    assert set(config["targets"]) == {"guest", "ethernet"}
+    assert controller.page.evaluate("window.saves || 0") == 0
+    assert controller.page.locator("#guest").is_checked()
+    assert controller.page.locator("#lan").is_checked()
+    assert controller.page.locator("#dad").is_checked()

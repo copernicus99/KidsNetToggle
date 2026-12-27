@@ -1,10 +1,20 @@
 import re
 
 import pytest
+from playwright.sync_api import sync_playwright
 
 from kidsnet import create_app
 
 PASSWORD = "local-test-password-42"
+
+
+@pytest.fixture(scope="session")
+def browser():
+    # One sync Playwright driver per test thread, with no nested event loops.
+    with sync_playwright() as p:
+        instance = p.chromium.launch(headless=True)
+        yield instance
+        instance.close()
 
 
 @pytest.fixture

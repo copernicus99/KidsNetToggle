@@ -6,6 +6,7 @@ let hasStartedCheck = false;
 let requestPending = false;
 let lastAutoCheck = Date.now();
 let manualBrowser = false;
+let connectionLost = false;
 
 async function api(path, body) {
   const response = await fetch(path, {
@@ -92,6 +93,7 @@ async function start(action, settings) {
 async function refresh() {
   try {
     const data = await api('/api/status');
+    if (connectionLost) { showError(''); connectionLost = false; }
     render(data);
     const busy = data.job && ['queued','running'].includes(data.job.state);
     if (!hasStartedCheck && data.configuration.configured) {
@@ -102,13 +104,17 @@ async function refresh() {
       await start('check');
     }
   } catch (error) {
+    connectionLost = true;
     showError('Cannot refresh status: ' + error.message + ' Displayed values may be stale.');
     // Prevent stale values from looking like a successful, current ON/OFF state.
     for (const key of ['guest','ethernet']) {
       $(key + '-state').textContent = 'Stale';
       $(key + '-state').className = 'badge unknown';
     }
-    for (const key of ['off','on','check']) $(key).disabled = true;
+    for (const key of ['off','on','check']) {
+      $(key).disabled = true;
+      if (key !== 'check') $(key).setAttribute('aria-pressed', 'false');
+    }
     $('overall').textContent = 'Connection lost';
     $('overall').className = 'badge error';
   }

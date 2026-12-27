@@ -58,6 +58,10 @@ def create_app(data_dir=None, *, demo=False, manager=None, password=None, truste
 
     @app.before_request
     def protect():
+        # Preserve routing errors, including an untrusted Host, before trying
+        # to build a login redirect without a valid URL adapter.
+        if request.routing_exception is not None:
+            raise request.routing_exception
         if request.method == "POST":
             supplied = request.headers.get("X-CSRF-Token") or request.form.get("csrf_token", "")
             expected = session.get("csrf", "")

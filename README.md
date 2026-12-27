@@ -48,7 +48,7 @@ in-memory connection states, and never opens Nebula or touches network hardware.
   UI and rejected on the server. Status polling continues while the job runs.
 - An ON/OFF action waits two minutes after submission, reloads each Nebula page,
   and checks the persisted switch value before marking it verified.
-- **Refresh every minute** is optional. It pauses while the browser is being used
+- **Refresh every minute** is on by default and can be turned off. It pauses while the browser is being used
   for manual sign-in/setup; a successful Check status resumes it.
 - Timestamps show when each status was last read. Lost app connectivity marks
   displayed values stale and disables network buttons until polling recovers.

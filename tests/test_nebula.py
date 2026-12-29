@@ -3,7 +3,7 @@ import pytest
 from kidsnet.config import Settings
 from kidsnet.jobs import UserError
 from kidsnet.nebula import Nebula
-from kidsnet.selectors import PICKER
+from kidsnet.selectors import MATCH_SELECTED_NAMES, PICKER
 
 
 HTML = '''<!doctype html><html><body>
@@ -159,3 +159,59 @@ def test_guided_setup_teaches_without_changing_flags(controller):
     assert controller.page.locator("#guest").is_checked()
     assert controller.page.locator("#lan").is_checked()
     assert controller.page.locator("#dad").is_checked()
+
+
+@pytest.mark.parametrize("header", [
+    '<input readonly value="PWRC-ORG"><input readonly value="JIMS-SITE">',
+    '<input value="PWRC-ORG"><input value="JIMS-SITE">',
+    '<select><option value="org-id" selected>PWRC-ORG</option></select>'
+    '<select><option value="site-id" selected>JIMS-SITE</option></select>',
+    '<span>PWRC-<b>ORG</b></span><span>JIMS-<b>SITE</b></span>',
+    '<div hidden>PWRC-ORG</div><div hidden>JIMS-SITE</div>'
+    '<span>PWRC-ORG</span><span>JIMS-SITE</span>',
+    '<input readonly value="  PWRC-ORG  "><input readonly value=" JIMS-SITE ">',
+])
+def test_guard_accepts_visible_dropdown_values_and_text(controller, header):
+    controller.page.goto("https://nebula.zyxel.com/#/ssid")
+    controller.page.set_content(header)
+    controller.guard(topology())
+
+
+@pytest.mark.parametrize("header", [
+    '<div hidden>PWRC-ORG</div><div hidden>JIMS-SITE</div>',
+    '<div style="display:none"><input value="PWRC-ORG"><input value="JIMS-SITE"></div>',
+    '<select><option selected>OTHER-ORG</option><option>PWRC-ORG</option></select>'
+    '<select><option selected>OTHER-SITE</option><option>JIMS-SITE</option></select>',
+    '<input type="password" value="PWRC-ORG"><input type="password" value="JIMS-SITE">',
+    '<input value="PWRC-ORG"><input value="OTHER-SITE">',
+    '<input value="PWRC-ORG-OTHER"><input value="JIMS-SITE">',
+    '<div aria-hidden="true"><span>PWRC-ORG</span><span>JIMS-SITE</span></div>',
+])
+def test_name_match_rejects_hidden_unselected_password_or_wrong_values(controller, header):
+    controller.page.goto("https://nebula.zyxel.com/#/ssid")
+    controller.page.set_content(header)
+    assert controller.page.evaluate(MATCH_SELECTED_NAMES, ["PWRC-ORG", "JIMS-SITE"]) is False
+
+
+def test_guard_pins_route_ids_after_first_target(controller):
+    config = topology()
+    scope = "a"*24 + "/" + "b"*24
+    config["targets"]["guest"]["url"] = "https://nebula.zyxel.com/cc/ui/index.html#/" + scope + "/access-point/configure/ssid"
+    config["targets"]["ethernet"]["url"] = "https://nebula.zyxel.com/cc/ui/index.html#/" + scope + "/access-point/configure/ports"
+    controller.page.goto(config["targets"]["ethernet"]["url"])
+    controller.guard(config)
+    # Identical labels cannot authorize another same-named empty site.
+    wrong_scope = "a"*24 + "/" + "c"*24
+    controller.page.goto("https://nebula.zyxel.com/cc/ui/index.html#/" + wrong_scope + "/access-point/configure/ports")
+    with pytest.raises(UserError, match="different Nebula organization/site"):
+        controller.guard(config)
+    assert controller.page.locator("#lan").is_checked()
+
+
+def test_guard_rejects_targets_from_different_sites(controller):
+    config = topology()
+    config["targets"]["guest"]["url"] = "https://nebula.zyxel.com/#/" + "a"*24 + "/" + "b"*24 + "/ssid"
+    config["targets"]["ethernet"]["url"] = "https://nebula.zyxel.com/#/" + "a"*24 + "/" + "c"*24 + "/ports"
+    controller.page.goto(config["targets"]["guest"]["url"])
+    with pytest.raises(UserError, match="Saved controls belong to different"):
+        controller.guard(config)

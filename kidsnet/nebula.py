@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import os
+import re
 import time
+from urllib.parse import urlsplit
 
 from .config import Settings, is_nebula_url
 from .jobs import Cancelled, UserError, now
-from .selectors import PICKER, READ_STATE
+from .selectors import MATCH_SELECTED_NAMES, PICKER, READ_STATE
 
 
 class Nebula:
@@ -70,15 +72,40 @@ class Nebula:
             raise UserError("The control does not expose an enabled state.")
         return state
 
+    @staticmethod
+    def url_scope(url):
+        """Read Nebula's organization/site IDs without guessing from names."""
+        if not is_nebula_url(url):
+            return None
+        parts = urlsplit(url).fragment.strip("/").split("/")
+        if len(parts) >= 2 and all(re.fullmatch(r"[0-9a-fA-F]{24}", p) for p in parts[:2]):
+            return tuple(p.lower() for p in parts[:2])
+        return None
+
     def guard(self, config):
         if not is_nebula_url(self.page.url):
             raise UserError("Sign in to Nebula using Open Nebula login, then retry.")
-        for key in ("organization", "site"):
-            try:
-                self.page.get_by_text(config[key], exact=True).first.wait_for(timeout=20000)
-            except Exception:
-                raise UserError("Cannot confirm the selected Nebula organization/site. "
-                                "Sign in and select the correct site, or rerun setup.") from None
+        # After the first target is taught, route IDs prevent a same-named
+        # organization/site from satisfying the guard on subsequent pages.
+        scopes = {
+            scope for target in config.get("targets", {}).values()
+            if (scope := self.url_scope(target.get("url", ""))) is not None
+        }
+        if len(scopes) > 1:
+            raise UserError("Saved controls belong to different Nebula sites. Rerun guided setup.")
+        if scopes and self.url_scope(self.page.url) not in scopes:
+            raise UserError("The automation tab is on a different Nebula organization/site. "
+                            "Select the site used when teaching the controls, or rerun setup.")
+        try:
+            # Dropdown labels may be readonly input values, native selected
+            # options, or ordinary text. Hidden menu options must not count.
+            self.page.wait_for_function(
+                MATCH_SELECTED_NAMES,
+                arg=[config["organization"], config["site"]], timeout=20000)
+        except Exception:
+            raise UserError("Cannot confirm the organization/site in the automation browser tab. "
+                            "Select the expected organization and site in that tab; check that "
+                            "the names in KidsNetToggle match, then rerun guided setup.") from None
 
     def open_control(self, config, key):
         target = config["targets"][key]

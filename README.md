@@ -80,6 +80,11 @@ Wi-Fi/Ethernet path is outside these controls.
 The organization, site, and AP names must match Nebula exactly. The default AP
 label is `Garage`; change it if Nebula displays a different name/case.
 
+Organization/site checks accept visible dropdown input values, selected option
+labels, and text. Hidden menu options do not satisfy the check. After the first
+control is taught, the organization/site IDs in its URL must match subsequent
+pages, even when two organizations or sites share the same display name.
+
 For the guest control, open **Configure → Access points → SSID settings**, simple
 mode, with JIMSNET_GUEST visible. Teach its name field, Enabled switch, and Save
 button. The name guard prevents applying the guest action to Dad Only.

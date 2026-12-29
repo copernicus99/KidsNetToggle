@@ -72,3 +72,37 @@ READ_STATE = r"""el => {
  if(a==='true') return true; if(a==='false') return false;
  throw Error('Switch does not expose a readable enabled state');
 }"""
+
+# Compare only visible names/selected values; no passwords or page contents
+# are returned to the application.
+MATCH_SELECTED_NAMES = r"""expected => {
+  const normalize = value => String(value ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
+  const visible = el => {
+    if (!el.getClientRects().length || el.closest('[hidden], [aria-hidden="true"]')) return false;
+    for (let node=el; node; node=node.parentElement) {
+      const style=getComputedStyle(node);
+      if (style.display === 'none' || style.visibility === 'hidden' ||
+          style.visibility === 'collapse' || style.opacity === '0') return false;
+    }
+    return true;
+  };
+  const elements = [...document.querySelectorAll('body *')];
+  return expected.every(name => {
+    name=normalize(name);
+    if (!name) return false;
+    return elements.some(el => {
+      if (['SCRIPT','STYLE','NOSCRIPT','OPTION','DATALIST'].includes(el.tagName)) return false;
+      let values;
+      if (el.tagName === 'INPUT') {
+        if (!['text','search'].includes(el.type)) return false;
+        values=[el.value];
+      } else if (el.tagName === 'SELECT') {
+        values=[...el.selectedOptions].map(option => option.textContent);
+      } else {
+        // textContent alone would count hidden descendant menu entries.
+        values=[el.innerText ?? ''];
+      }
+      return values.some(value => normalize(value) === name) && visible(el);
+    });
+  });
+}"""
